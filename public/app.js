@@ -69,7 +69,9 @@ async function api(action, payload = {}, { quiet = false } = {}) {
   if (res.state) applyState(res.state);
   return res;
 }
+const CLICK_SOUNDS = { "player:answer": "click", "player:confirm": "boing", "player:claim": "join", "player:submit": "pop" };
 async function emit(event, payload = {}) {
+  Sound.play(CLICK_SOUNDS[event] || "click");
   const res = await api(ACTIONS[event], payload);
   if (!res.error && (event === "player:answer" || event === "player:confirm")) refreshMyView(true);
   return res;
@@ -96,6 +98,7 @@ function applyState(st) {
     drafts.facts = [];
     drafts.assumptions = [];
   }
+  const prev = S;
   const prevQ = S?.question?.id;
   const prevPhase = S?.phase;
   S = { ...st, me, isHost: !!saved.hostToken, online: st.claimed };
@@ -107,6 +110,7 @@ function applyState(st) {
     else q.role = "loading";
     if (q.id !== prevQ || st.phase !== prevPhase) refreshMyView();
   }
+  soundForState(prev, S);
   render();
 }
 let mvBusy = false;
@@ -181,11 +185,84 @@ function render() {
 }
 
 function renderTop() {
-  if (!S) return ($top.innerHTML = "");
-  $top.innerHTML = `
-    <span class="pill">Room <b>${esc(S.code)}</b></span>
+  const muted = Sound.isMuted();
+  const btn = `<button class="pill sound" id="snd" aria-pressed="${muted}" title="${muted ? "Nyalakan suara" : "Matikan suara"}">${muted ? "🔇 Suara mati" : "🔊 Suara"}</button>`;
+  $top.innerHTML = S
+    ? `<span class="pill">Room <b>${esc(S.code)}</b></span>
     ${S.me ? `<span class="pill me">${avatar(S.me)} ${esc(S.me)}</span>` : ""}
-    ${S.isHost ? `<span class="pill host">Host</span>` : ""}`;
+    ${S.isHost ? `<span class="pill host">Host</span>` : ""}${btn}`
+    : btn;
+  document.getElementById("snd").onclick = () => {
+    Sound.toggle();
+    if (S) soundForState(null, S);
+    renderTop();
+  };
+}
+
+// ---------- suara & konfeti ----------
+// Musik hanya di layar host (seperti layar besar di Kahoot); efek suara di semua perangkat.
+function syncMusic(cur) {
+  if (!cur?.isHost) return Sound.music(null);
+  Sound.music({ lobby: "lobby", input: "lobby", generating: "lobby", question: "question" }[cur.phase] || null);
+}
+function soundForState(prev, cur) {
+  syncMusic(cur);
+  if (!prev || prev.code !== cur.code) return;
+  if (cur.isHost && cur.claimed.length > prev.claimed.length) Sound.play("join");
+  if (cur.isHost && (cur.submitted?.length || 0) > (prev.submitted?.length || 0)) Sound.play("pop");
+  if (cur.phase === "input" && prev.phase === "lobby") Sound.play("start");
+  if (cur.phase === "question" && (prev.phase !== "question" || prev.question?.id !== cur.question.id)) {
+    Sound.setRate(1);
+    Sound.play("start");
+  }
+  if (cur.phase === "reveal" && prev.phase === "question") {
+    const mine = cur.me && cur.question.answers?.[cur.me];
+    if (mine) Sound.play(mine.correct ? "correct" : "wrong");
+    else if (MV?.qid === cur.question.id && MV.role === "guesser") Sound.play("timeup");
+    else Sound.play("reveal");
+  }
+  if (cur.phase === "final" && prev.phase !== "final") {
+    Sound.play("fanfare");
+    confetti();
+  }
+}
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.createElement("canvas");
+  cv.className = "confetti";
+  document.body.append(cv);
+  const c = cv.getContext("2d");
+  const W = (cv.width = innerWidth);
+  const H = (cv.height = innerHeight);
+  const colors = ["#e21b3c", "#1368ce", "#d89e00", "#26890c", "#ffcc33", "#864cbf"];
+  const bits = Array.from({ length: 160 }, () => ({
+    x: Math.random() * W,
+    y: -20 - Math.random() * H * 0.5,
+    vx: (Math.random() - 0.5) * 3,
+    vy: 2 + Math.random() * 4,
+    r: Math.random() * Math.PI,
+    vr: (Math.random() - 0.5) * 0.3,
+    s: 6 + Math.random() * 8,
+    col: colors[(Math.random() * colors.length) | 0],
+  }));
+  const end = performance.now() + 4500;
+  (function frame(now) {
+    c.clearRect(0, 0, W, H);
+    for (const b of bits) {
+      b.x += b.vx;
+      b.y += b.vy;
+      b.vy += 0.05;
+      b.r += b.vr;
+      c.save();
+      c.translate(b.x, b.y);
+      c.rotate(b.r);
+      c.fillStyle = b.col;
+      c.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+      c.restore();
+    }
+    if (now < end) requestAnimationFrame(frame);
+    else cv.remove();
+  })(performance.now());
 }
 
 function pickView() {
@@ -516,12 +593,22 @@ function generatingView() {
 // ----- question -----
 function startTimer() {
   clearInterval(timerHandle);
+  let lastSec = null;
   const tick = () => {
     const el = document.getElementById("timer");
     const bar = document.getElementById("tbar");
     if (!el || !S.deadline) return;
     const left = Math.max(0, S.deadline - (Date.now() + clockOffset));
-    el.textContent = Math.ceil(left / 1000);
+    const sec = Math.ceil(left / 1000);
+    if (sec !== lastSec) {
+      // detik-detik terakhir: musik dipercepat & bunyi tik (host dan yang belum menjawab)
+      if (lastSec !== null && sec > 0 && sec <= 5 && (S.isHost || (S.question?.role === "guesser" && !S.question.myAnswer))) {
+        Sound.play("tick", sec <= 3);
+      }
+      if (sec <= 5) Sound.setRate(1.3);
+      lastSec = sec;
+    }
+    el.textContent = sec;
     bar.style.width = (left / (S.questionSeconds * 1000)) * 100 + "%";
   };
   tick();

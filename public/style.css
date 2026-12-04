@@ -194,3 +194,7 @@ h1, h2, h3, .question, .code, .timer, .reveal h1 { font-weight: 900; letter-spac
 .ans { font-weight: 800; font-size: 1.2rem; }
 input, textarea, select { font-weight: 600; }
 .muted, .hint, .how { font-weight: 500; }
+
+.pill.sound { border: 0; color: inherit; font: inherit; font-weight: 800; cursor: pointer; min-height: 36px; }
+.pill.sound:hover { background: rgba(255,255,255,.28); }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; }

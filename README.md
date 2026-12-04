@@ -66,6 +66,10 @@ Browser ──POST /api/game──▶ Vercel Function ──▶ Supabase Postgre
 - Timer: batas waktu disimpan di database. Saat hitung mundur habis, browser memanggil aksi `tick` dan server membuka jawaban. Kalau semua pemain sudah menjawab, jawaban langsung dibuka.
 - Room yang lebih tua dari 2 hari otomatis dihapus saat room baru dibuat.
 
+## Suara
+
+Semua efek suara dan musik dibuat langsung di browser dengan Web Audio API: orisinal, tanpa file audio. Musik latar hanya diputar di layar host, seperti layar besar di Kahoot. Efek suara (bergabung, soal baru, tik-tik detik terakhir, benar/salah, drumroll, fanfare + konfeti) berbunyi di semua perangkat. Tombol **Suara** di pojok kanan atas untuk menyalakan atau mematikannya. Browser baru mengizinkan suara setelah pengguna mengetuk layar sekali.
+
 ## Aturan main
 
 1. Host membuat room dan mengisi daftar nama. Pemain membuka link undangan atau memasukkan kode, lalu memilih namanya (1 orang 1 nama).
@@ -84,7 +88,7 @@ lib/game.js         Aturan permainan
 lib/handler.js      Baca–ubah–simpan dengan cek versi
 lib/store.js        Penyimpanan: Supabase (produksi) / memori (lokal)
 lib/ai.js           Penyusunan pertanyaan dengan Gemini
-public/             Halaman web
+public/             Halaman web (sound.js = efek suara & musik)
 supabase/schema.sql Tabel, aturan akses, dan fungsi database
 dev-server.js       Server untuk mencoba secara lokal
 ```
