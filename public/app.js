@@ -288,39 +288,60 @@ function homeView() {
   return {
     key: "home",
     html: () => `
-      <section class="hero">
-        <h1>Kuis seru untuk <em>saling mengenal</em></h1>
-        <p>Setiap orang menulis fakta tentang dirinya dan asumsi tentang teman-temannya. AI menyulapnya jadi kuis — lalu semua menebak: <b>ini tentang siapa?</b></p>
+      ${ART.backdrop()}
+      <section class="lp-hero">
+        <div class="lp-copy">
+          <span class="lp-badge">Game kuis untuk grup</span>
+          <h1 class="lp-title" aria-label="Siapa Dia?">${["S", "i", "a", "p", "a"].map((c, i) => `<span class="t${i % 4}">${c}</span>`).join("")} ${["D", "i", "a", "?"].map((c, i) => `<span class="t${(i + 1) % 4}">${c}</span>`).join("")}</h1>
+          <p class="lp-tag">Tulis fakta tentang dirimu, tebak-tebakan soal temanmu, lalu adu cepat menjawab: <b>ini tentang siapa?</b></p>
+          <form class="lp-join" id="joinForm">
+            <label for="joinCode" class="sr">Kode room</label>
+            <input id="joinCode" maxlength="6" placeholder="KODE ROOM" autocomplete="off" required />
+            <button class="btn big dark">Masuk</button>
+          </form>
+          <p class="lp-or">Jadi host? <a href="#create" class="lp-link">Buat room baru ↓</a></p>
+        </div>
+        <div class="lp-visual">${ART.hero()}</div>
       </section>
-      <div class="grid2">
-        <form class="card" id="joinForm">
-          <h2>Gabung ke room</h2>
-          <label>Kode room
-            <input id="joinCode" maxlength="6" placeholder="contoh: K7PQ2" autocomplete="off" style="text-transform:uppercase" required />
-          </label>
-          <button class="btn big">Gabung</button>
-        </form>
-        <form class="card" id="createForm">
-          <h2>Buat room (host)</h2>
+
+      <ul class="lp-chips">
+        <li><span>⚡</span> Realtime di semua HP</li>
+        <li><span>✨</span> Pertanyaan disusun AI</li>
+        <li><span>🔊</span> Musik & efek suara seru</li>
+        <li><span>🏆</span> Podium juara</li>
+      </ul>
+
+      <section class="lp-create" id="create">
+        <form class="card lp-create-card" id="createForm">
+          <div class="lp-create-head">
+            <div class="lp-mini">${ART.icons.host()}</div>
+            <div><h2>Buat room</h2><p class="muted">Kamu jadi host. Masukkan nama-nama pemain di grupmu.</p></div>
+          </div>
           <label>Nama-nama pemain <small>(satu per baris)</small>
-            <textarea id="names" rows="6" placeholder="Andi&#10;Budi&#10;Citra&#10;Dewi" required></textarea>
+            <textarea id="names" rows="5" placeholder="Andi&#10;Budi&#10;Citra&#10;Dewi" required></textarea>
           </label>
           <label>Jumlah fakta & asumsi per orang
             <select id="nCount">${[1, 2, 3, 4, 5].map((n) => `<option ${n === 3 ? "selected" : ""}>${n}</option>`).join("")}</select>
           </label>
           <button class="btn big alt">Buat room</button>
         </form>
-      </div>
-      <section class="how">
-        <h3>Cara main</h3>
+      </section>
+
+      <section class="lp-steps">
+        <h2>Cara main</h2>
         <ol>
-          <li>Host membuat room dan mengisi daftar nama pemain.</li>
-          <li>Pemain membuka link / memasukkan kode, lalu memilih namanya (1 orang 1 nama).</li>
-          <li>Setiap pemain menulis <b>fakta tentang dirinya</b> dan <b>asumsi tentang orang lain</b>.</li>
-          <li>AI menyusun pertanyaan. Untuk fakta: tebak siapa pemiliknya. Untuk asumsi: yang dimaksud mengonfirmasi benar/salah, yang lain menebak siapa orangnya.</li>
-          <li>Jawab cepat & benar = poin lebih besar. Di akhir ada rekap pemenang & semua jawaban.</li>
+          ${[
+            ["host", "Buat room", "Host mengisi daftar nama pemain dan membagikan kode room."],
+            ["name", "Pilih namamu", "Buka link atau masukkan kode, lalu pilih namamu. Satu nama untuk satu orang."],
+            ["write", "Tulis fakta & asumsi", "Fakta unik tentang dirimu, dan tebakanmu tentang teman. Ada contoh pertanyaan sebagai panduan."],
+            ["guess", "Tebak siapa!", "AI menyusun soal. Tebak pemilik fakta. Untuk asumsi, yang dimaksud menjawab benar atau salah."],
+            ["win", "Naik podium", "Jawab cepat dan benar untuk poin terbanyak. Di akhir ada rekap semua jawaban."],
+          ]
+            .map(([icon, title, text], i) => `<li class="lp-step"><div class="lp-ic">${ART.icons[icon]()}<b>${i + 1}</b></div><h3>${title}</h3><p>${text}</p></li>`)
+            .join("")}
         </ol>
-      </section>`,
+      </section>
+      <footer class="lp-foot">Siapa Dia? · dibuat untuk grup yang ingin makin akrab</footer>`,
     bind() {
       document.getElementById("joinForm").onsubmit = (e) => {
         e.preventDefault();
