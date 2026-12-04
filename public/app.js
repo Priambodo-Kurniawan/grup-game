@@ -172,7 +172,9 @@ setInterval(() => {
 }, 500);
 
 // ---------- views ----------
+const CHIPS = `<li><span>⚡</span> Realtime di semua HP</li><li><span>✨</span> Pertanyaan disusun AI</li><li><span>🔊</span> Musik & efek suara seru</li><li><span>🏆</span> Podium juara</li>`;
 function render() {
+  document.body.classList.toggle("is-home", !S);
   renderTop();
   const v = pickView();
   if (v.key === lastKey && v.patch) v.patch();
@@ -294,24 +296,22 @@ function homeView() {
           <span class="lp-badge">Game kuis untuk grup</span>
           <h1 class="lp-title" aria-label="Siapa Dia?">${["S", "i", "a", "p", "a"].map((c, i) => `<span class="t${i % 4}">${c}</span>`).join("")} ${["D", "i", "a", "?"].map((c, i) => `<span class="t${(i + 1) % 4}">${c}</span>`).join("")}</h1>
           <p class="lp-tag">Tulis fakta tentang dirimu, tebak-tebakan soal temanmu, lalu adu cepat menjawab: <b>ini tentang siapa?</b></p>
+          <p class="lp-tag-short">Tebak fakta & asumsi tentang temanmu. <b>Ini tentang siapa?</b></p>
           <form class="lp-join" id="joinForm">
             <label for="joinCode" class="sr">Kode room</label>
             <input id="joinCode" maxlength="6" placeholder="KODE ROOM" autocomplete="off" required />
             <button class="btn big dark">Masuk</button>
           </form>
-          <p class="lp-or">Jadi host? <a href="#create" class="lp-link">Buat room baru ↓</a></p>
+          <p class="lp-or">Jadi host? <a href="#create" class="lp-link" data-open="create">Buat room baru ↓</a></p>
         </div>
         <div class="lp-visual">${ART.hero()}</div>
       </section>
 
-      <ul class="lp-chips">
-        <li><span>⚡</span> Realtime di semua HP</li>
-        <li><span>✨</span> Pertanyaan disusun AI</li>
-        <li><span>🔊</span> Musik & efek suara seru</li>
-        <li><span>🏆</span> Podium juara</li>
-      </ul>
+      <ul class="lp-chips lp-desk">${CHIPS}</ul>
 
-      <section class="lp-create" id="create">
+      <div class="lp-scrim" data-sheet=""></div>
+      <section class="lp-create lp-sheet" id="create" aria-label="Buat room">
+        <div class="lp-sheet-head"><span class="lp-grip" aria-hidden="true"></span><h2>Buat room</h2><button type="button" class="lp-close" data-sheet="" aria-label="Tutup">✕</button></div>
         <form class="card lp-create-card" id="createForm">
           <div class="lp-create-head">
             <div class="lp-mini">${ART.icons.host()}</div>
@@ -327,8 +327,9 @@ function homeView() {
         </form>
       </section>
 
-      <section class="lp-steps">
-        <h2>Cara main</h2>
+      <section class="lp-steps lp-sheet" id="how" aria-label="Cara main">
+        <div class="lp-sheet-head"><span class="lp-grip" aria-hidden="true"></span><h2>Cara main</h2><button type="button" class="lp-close" data-sheet="" aria-label="Tutup">✕</button></div>
+        <h2 class="lp-desk">Cara main</h2>
         <ol>
           ${[
             ["host", "Buat room", "Host mengisi daftar nama pemain dan membagikan kode room."],
@@ -340,9 +341,30 @@ function homeView() {
             .map(([icon, title, text], i) => `<li class="lp-step"><div class="lp-ic">${ART.icons[icon]()}<b>${i + 1}</b></div><h3>${title}</h3><p>${text}</p></li>`)
             .join("")}
         </ol>
+        <ul class="lp-chips lp-mob">${CHIPS}</ul>
       </section>
-      <footer class="lp-foot">Siapa Dia? · dibuat untuk grup yang ingin makin akrab</footer>`,
+      <footer class="lp-foot">Siapa Dia? · dibuat untuk grup yang ingin makin akrab</footer>
+      <nav class="lp-tabs" aria-label="Menu">
+        <button type="button" data-sheet="" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Main</button>
+        <button type="button" data-sheet="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>Buat room</button>
+        <button type="button" data-sheet="how"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 16h-2v-2h2zm2.1-7.7l-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a2 2 0 10-3.4-1.4H8a4 4 0 118 0c0 .9-.4 1.7-.9 2.3z"/></svg>Cara main</button>
+      </nav>`,
     bind() {
+      // Di HP: "Buat room" & "Cara main" tampil sebagai pop-up dari bawah (bottom sheet).
+      const mobile = () => matchMedia("(max-width: 760px)").matches;
+      const openSheet = (id) => {
+        $app.querySelectorAll(".lp-sheet").forEach((s) => s.classList.toggle("open", s.id === id));
+        $app.querySelector(".lp-scrim")?.classList.toggle("open", !!id);
+        $app.querySelectorAll(".lp-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.sheet === (id || "")));
+        if (id === "create") setTimeout(() => document.getElementById("names")?.focus({ preventScroll: true }), 250);
+      };
+      $app.querySelectorAll("[data-sheet]").forEach((el) => (el.onclick = () => openSheet(el.dataset.sheet)));
+      $app.querySelector("[data-open]").onclick = (e) => {
+        if (!mobile()) return;
+        e.preventDefault();
+        openSheet("create");
+      };
+      onkeydown = (e) => e.key === "Escape" && !S && openSheet("");
       document.getElementById("joinForm").onsubmit = (e) => {
         e.preventDefault();
         const code = document.getElementById("joinCode").value.trim().toUpperCase();

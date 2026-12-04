@@ -264,3 +264,56 @@ main { position: relative; z-index: 1; }
   .lp-steps ol { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 420px) { .lp-steps ol { grid-template-columns: 1fr; } }
+
+/* ---------- HP: halaman depan 1 layar + tab bawah + pop-up ---------- */
+.lp-sheet-head, .lp-scrim, .lp-tabs, .lp-mob, .lp-tag-short { display: none; }
+@media (max-width: 760px) {
+  html { font-size: 14.5px; }
+  input, textarea, select { font-size: 16px; } /* cegah zoom otomatis di iOS */
+  body.is-home { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+  body.is-home .topbar { flex: none; padding: 10px 14px; }
+  body.is-home main { flex: 1; min-height: 0; width: 100%; padding: 0 16px calc(70px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .lp-desk, .lp-tag, .lp-foot { display: none; }
+  .lp-tag-short { display: block; font-size: .92rem; line-height: 1.4; margin: 0 0 10px; font-weight: 600; color: #fff; text-align: center; }
+  .lp-hero { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 0; }
+  .lp-copy { flex: none; }
+  .lp-badge { font-size: .72rem; padding: 4px 10px; }
+  .lp-title { font-size: clamp(2.3rem, 11vw, 3.1rem); margin: 8px 0 6px; }
+  .lp-join { padding: 10px; gap: 8px; max-width: none; }
+  .lp-join input { font-size: 1.15rem; padding: 10px; letter-spacing: 3px; }
+  .lp-join .btn.big { padding: 11px; font-size: 1rem; }
+  .lp-or { margin: 8px 0 0; font-size: .9rem; }
+  .lp-visual { flex: 1 1 0; min-height: 0; margin: 0; display: flex; align-items: center; justify-content: center; }
+  .lp-art { width: auto; height: 100%; max-width: 100%; max-height: 100%; }
+
+  .lp-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 4px; background: #1d1240; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(0,0,0,.3); }
+  .lp-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; background: none; border: 0; border-radius: 12px; color: rgba(255,255,255,.65); font: inherit; font-weight: 800; font-size: .74rem; cursor: pointer; }
+  .lp-tabs svg { width: 22px; height: 22px; fill: currentColor; }
+  .lp-tabs button.on { color: #fff; background: rgba(255,255,255,.13); }
+  .lp-tabs button:focus-visible, .lp-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .lp-scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(10,4,30,.6); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .lp-scrim.open { opacity: 1; pointer-events: auto; }
+  .lp-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain;
+    background: #2b1a5e; border-radius: 20px 20px 0 0; padding: 0 14px calc(84px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(0,0,0,.35);
+    transform: translateY(105%); visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; }
+  .lp-sheet.open { transform: none; visibility: visible; transition: transform .28s ease, visibility 0s; }
+  .lp-sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1; background: #2b1a5e; color: #fff; padding: 18px 0 10px; }
+  .lp-sheet-head h2 { margin: 0; font-size: 1.3rem; }
+  .lp-grip { position: absolute; top: 7px; left: 50%; translate: -50% 0; width: 40px; height: 5px; border-radius: 9px; background: rgba(255,255,255,.3); }
+  .lp-close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 1rem; cursor: pointer; }
+
+  .lp-create-card { margin: 0; padding: 16px; }
+  .lp-create-head h2 { display: none; }
+  .lp-mini { width: 52px; }
+  .lp-steps { text-align: left; }
+  .lp-steps ol { grid-template-columns: 1fr; gap: 10px; }
+  .lp-step, .lp-step:nth-child(odd), .lp-step:nth-child(even) { display: grid; grid-template-columns: 60px 1fr; column-gap: 12px; align-items: center; padding: 12px; transform: none; }
+  .lp-step .lp-ic { width: 60px; margin: 0; grid-row: span 2; }
+  .lp-step .lp-ic b { width: 24px; height: 24px; font-size: .8rem; top: -4px; left: -4px; }
+  .lp-step h3 { margin: 0; font-size: 1rem; align-self: end; }
+  .lp-step p { font-size: .86rem; align-self: start; }
+  .lp-chips.lp-mob { display: flex; justify-content: flex-start; margin: 16px 0 0; }
+  .lp-chips li { font-size: .82rem; padding: 8px 12px; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .lp-sheet, .lp-sheet.open, .lp-scrim { transition: none; } }
