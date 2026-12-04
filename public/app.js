@@ -172,6 +172,11 @@ setInterval(() => {
 }, 500);
 
 // ---------- views ----------
+// Esc menutup pop-up di halaman depan. Dipasang sekali; tidak pernah membatalkan tombol lain.
+let closeSheets = null;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !S && closeSheets) closeSheets();
+});
 const CHIPS = `<li><span>⚡</span> Realtime di semua HP</li><li><span>✨</span> Pertanyaan disusun AI</li><li><span>🔊</span> Musik & efek suara seru</li><li><span>🏆</span> Podium juara</li>`;
 function render() {
   document.body.classList.toggle("is-home", !S);
@@ -364,7 +369,7 @@ function homeView() {
         e.preventDefault();
         openSheet("create");
       };
-      onkeydown = (e) => e.key === "Escape" && !S && openSheet("");
+      closeSheets = () => openSheet("");
       document.getElementById("joinForm").onsubmit = (e) => {
         e.preventDefault();
         const code = document.getElementById("joinCode").value.trim().toUpperCase();
