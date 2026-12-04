@@ -1,10 +1,10 @@
-# Grup Game — kuis realtime untuk saling mengenal
+# Siapa Dia? — kuis realtime untuk saling mengenal
 
-Game kuis multiplayer ala Kahoot. Setiap pemain menulis **fakta tentang dirinya** dan **asumsi tentang orang lain**. Claude mengubahnya jadi pertanyaan, lalu semua menebak *"ini tentang siapa?"*.
+Game kuis multiplayer ala Kahoot. Setiap pemain menulis **fakta tentang dirinya** dan **asumsi tentang orang lain**. AI Gemini mengubahnya jadi pertanyaan, lalu semua menebak *"ini tentang siapa?"*.
 
 - **Frontend & API**: Vercel (halaman statis di `public/`, fungsi di `api/`)
 - **Database & realtime**: Supabase (Postgres + Realtime)
-- **AI**: Claude API (opsional; tanpa API key game memakai pertanyaan template)
+- **AI**: Gemini API dari Google (opsional; tanpa API key game memakai pertanyaan template)
 
 ## Deploy
 
@@ -17,9 +17,9 @@ Game kuis multiplayer ala Kahoot. Setiap pemain menulis **fakta tentang dirinya*
    - **anon / publishable key**: boleh terlihat di browser, karena hanya bisa membaca tabel `rooms`.
    - **service_role / secret key**: rahasia, hanya untuk server.
 
-### 2. Siapkan Claude API (opsional)
+### 2. Siapkan Gemini API (opsional)
 
-Buat API key di [Claude Console](https://platform.claude.com) untuk pertanyaan yang disusun AI.
+Buat API key gratis di [Google AI Studio](https://aistudio.google.com/apikey) untuk pertanyaan yang disusun AI. Model bawaan `gemini-3.8-flash`; bisa diganti lewat `GEMINI_MODEL`.
 
 ### 3. Deploy ke Vercel
 
@@ -32,7 +32,8 @@ Buat API key di [Claude Console](https://platform.claude.com) untuk pertanyaan y
    | `SUPABASE_URL` | Project URL |
    | `SUPABASE_ANON_KEY` | anon / publishable key |
    | `SUPABASE_SERVICE_ROLE_KEY` | service_role / secret key |
-   | `ANTHROPIC_API_KEY` | API key Claude (opsional) |
+   | `GEMINI_API_KEY` | API key Gemini (opsional) |
+   | `GEMINI_MODEL` | Nama model Gemini (opsional, bawaan `gemini-3.8-flash`) |
 
 4. Klik **Deploy**. Setiap push ke GitHub akan otomatis di-deploy ulang.
 
@@ -48,7 +49,7 @@ npm install
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Tanpa variabel Supabase, mode lokal menyimpan data di memori dan memakai Server-Sent Events untuk realtime. Isi `ANTHROPIC_API_KEY` di environment jika ingin mencoba AI.
+Buka `http://localhost:3000`. Tanpa variabel Supabase, mode lokal menyimpan data di memori dan memakai Server-Sent Events untuk realtime. Isi `GEMINI_API_KEY` di environment jika ingin mencoba AI.
 
 ## Cara kerja
 
@@ -82,7 +83,7 @@ api/config.js       Konfigurasi publik untuk browser (URL + anon key Supabase)
 lib/game.js         Aturan permainan
 lib/handler.js      Baca–ubah–simpan dengan cek versi
 lib/store.js        Penyimpanan: Supabase (produksi) / memori (lokal)
-lib/ai.js           Penyusunan pertanyaan dengan Claude
+lib/ai.js           Penyusunan pertanyaan dengan Gemini
 public/             Halaman web
 supabase/schema.sql Tabel, aturan akses, dan fungsi database
 dev-server.js       Server untuk mencoba secara lokal

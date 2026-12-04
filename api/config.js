@@ -6,7 +6,7 @@ export default function handler(req, res) {
   const anon = process.env.SUPABASE_ANON_KEY;
   res.status(200).json(
     url && anon
-      ? { mode: "supabase", supabaseUrl: url, supabaseAnonKey: anon, ai: !!process.env.ANTHROPIC_API_KEY }
-      : { mode: "dev", ai: !!process.env.ANTHROPIC_API_KEY }
+      ? { mode: "supabase", supabaseUrl: url, supabaseAnonKey: anon, ai: !!process.env.GEMINI_API_KEY }
+      : { mode: "dev", ai: !!process.env.GEMINI_API_KEY }
   );
 }
