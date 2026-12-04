@@ -1,0 +1,51 @@
+// Panduan pertanyaan agar pemain tidak bingung menulis fakta / asumsi.
+window.FACT_HINTS = [
+  "Hobi apa yang jarang orang tahu darimu?",
+  "Tempat paling jauh yang pernah kamu kunjungi?",
+  "Makanan yang paling kamu suka atau paling kamu benci?",
+  "Cita-cita waktu kecil?",
+  "Pengalaman paling memalukan yang sekarang bisa kamu tertawakan?",
+  "Bakat tersembunyi yang kamu punya?",
+  "Pekerjaan / kegiatan pertama yang pernah kamu lakukan?",
+  "Hal yang kamu takuti (hewan, tempat, situasi)?",
+  "Film, lagu, atau buku yang bisa kamu ulang terus?",
+  "Kebiasaan unik sehari-hari?",
+  "Prestasi kecil yang diam-diam kamu banggakan?",
+  "Pernah tinggal / sekolah di mana saja?",
+  "Kalau libur seharian, biasanya ngapain?",
+  "Pernah ketemu orang terkenal?",
+  "Skill yang lagi kamu pelajari sekarang?",
+  "Jumlah saudara / posisi anak keberapa?",
+  "Olahraga yang kamu suka atau pernah ikut lomba?",
+  "Barang yang selalu ada di tasmu?",
+];
+window.FACT_EXAMPLES = [
+  "Aku pernah tinggal di Jepang selama 2 tahun",
+  "Aku bisa main gitar dengan kaki",
+  "Aku takut sama kucing",
+  "Aku anak bungsu dari 5 bersaudara",
+  "Aku pernah juara lomba makan kerupuk tingkat kelurahan",
+];
+window.ASSUMPTION_HINTS = [
+  "Menurutmu dia paling suka makan apa?",
+  "Kira-kira dia anak pertama, tengah, atau bungsu?",
+  "Dia tipe yang tidur cepat atau begadang?",
+  "Hobi apa yang kayaknya dia punya?",
+  "Kira-kira dia bisa masak?",
+  "Dia lebih suka pantai atau gunung?",
+  "Menurutmu dia pernah ke luar negeri?",
+  "Dia kelihatan jago olahraga apa?",
+  "Genre musik favoritnya kira-kira apa?",
+  "Dia tipe yang suka kopi atau teh?",
+  "Kira-kira dia takut sama apa?",
+  "Dia dulu waktu sekolah anak yang rajin atau suka bolos?",
+  "Menurutmu dia punya hewan peliharaan?",
+  "Dia lebih introvert atau ekstrovert?",
+];
+window.ASSUMPTION_EXAMPLES = [
+  "Dia suka bangun siang kalau libur",
+  "Dia jago masak rendang",
+  "Dia pernah ikut paduan suara",
+  "Dia penggemar berat drama Korea",
+  "Dia takut ketinggian",
+];

@@ -1,0 +1,89 @@
+# Grup Game — kuis realtime untuk saling mengenal
+
+Game kuis multiplayer ala Kahoot. Setiap pemain menulis **fakta tentang dirinya** dan **asumsi tentang orang lain**. Claude mengubahnya jadi pertanyaan, lalu semua menebak *"ini tentang siapa?"*.
+
+- **Frontend & API**: Vercel (halaman statis di `public/`, fungsi di `api/`)
+- **Database & realtime**: Supabase (Postgres + Realtime)
+- **AI**: Claude API (opsional; tanpa API key game memakai pertanyaan template)
+
+## Deploy
+
+### 1. Siapkan Supabase
+
+1. Buat proyek di [supabase.com](https://supabase.com).
+2. Buka **SQL Editor → New query**, tempel isi [`supabase/schema.sql`](supabase/schema.sql), lalu **Run**. Skrip ini aman dijalankan ulang.
+3. Buka **Project Settings → API** (atau **API Keys**) dan catat:
+   - **Project URL**
+   - **anon / publishable key**: boleh terlihat di browser, karena hanya bisa membaca tabel `rooms`.
+   - **service_role / secret key**: rahasia, hanya untuk server.
+
+### 2. Siapkan Claude API (opsional)
+
+Buat API key di [Claude Console](https://platform.claude.com) untuk pertanyaan yang disusun AI.
+
+### 3. Deploy ke Vercel
+
+1. Di Vercel: **Add New → Project**, lalu pilih repo ini dari GitHub.
+2. Framework Preset: **Other**. Tidak perlu mengubah build command; `vercel.json` sudah mengatur semuanya.
+3. Isi **Environment Variables**:
+
+   | Nama | Isi |
+   |---|---|
+   | `SUPABASE_URL` | Project URL |
+   | `SUPABASE_ANON_KEY` | anon / publishable key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role / secret key |
+   | `ANTHROPIC_API_KEY` | API key Claude (opsional) |
+
+4. Klik **Deploy**. Setiap push ke GitHub akan otomatis di-deploy ulang.
+
+Kalau environment variable diubah setelah deploy, lakukan **Redeploy** supaya nilai barunya terpakai.
+
+## Mencoba di komputer sendiri
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Buka `http://localhost:3000`. Tanpa variabel Supabase, mode lokal menyimpan data di memori dan memakai Server-Sent Events untuk realtime. Isi `ANTHROPIC_API_KEY` di environment jika ingin mencoba AI.
+
+## Cara kerja
+
+```
+Browser ──POST /api/game──▶ Vercel Function ──▶ Supabase Postgres
+   ▲                                               │ (tabel rooms berubah)
+   └────────── Supabase Realtime ◀─────────────────┘
+```
+
+- Semua aksi (pilih nama, kirim fakta, jawab, lanjut soal) dikirim ke `api/game.js`. Fungsi itu memvalidasi aksi dengan aturan di `lib/game.js`, lalu menyimpan hasilnya.
+- **`room_secrets`** menyimpan state lengkap (token pemain, isi fakta, kunci jawaban). Tabel ini hanya bisa diakses server lewat service role.
+- **`rooms`** menyimpan state publik tanpa kunci jawaban soal yang sedang berjalan. Browser berlangganan perubahan tabel ini lewat Supabase Realtime.
+- Penyimpanan memakai cek versi (`save_room`), sehingga jawaban yang masuk bersamaan tidak saling menimpa.
+- Timer: batas waktu disimpan di database. Saat hitung mundur habis, browser memanggil aksi `tick` dan server membuka jawaban. Kalau semua pemain sudah menjawab, jawaban langsung dibuka.
+- Room yang lebih tua dari 2 hari otomatis dihapus saat room baru dibuat.
+
+## Aturan main
+
+1. Host membuat room dan mengisi daftar nama. Pemain membuka link undangan atau memasukkan kode, lalu memilih namanya (1 orang 1 nama).
+2. Setiap pemain menulis n fakta tentang dirinya dan n asumsi tentang pemain lain. Ada panduan pertanyaan agar tidak bingung.
+3. **Soal fakta**: semua menebak pemiliknya. Pemilik fakta tidak ikut menjawab.
+4. **Soal asumsi**: orang yang dimaksud mengonfirmasi benar/salah, yang lain menebak siapa orangnya.
+5. Skor: jawaban benar = 500 + bonus kecepatan sampai 500. Penulis asumsi yang benar mendapat +300.
+6. Di akhir ada podium, statistik, dan rekap semua jawaban.
+
+## Struktur
+
+```
+api/game.js         Fungsi Vercel: semua aksi game
+api/config.js       Konfigurasi publik untuk browser (URL + anon key Supabase)
+lib/game.js         Aturan permainan
+lib/handler.js      Baca–ubah–simpan dengan cek versi
+lib/store.js        Penyimpanan: Supabase (produksi) / memori (lokal)
+lib/ai.js           Penyusunan pertanyaan dengan Claude
+public/             Halaman web
+supabase/schema.sql Tabel, aturan akses, dan fungsi database
+dev-server.js       Server untuk mencoba secara lokal
+```

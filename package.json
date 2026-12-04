@@ -1,0 +1,20 @@
+{
+  "name": "grup-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Game kuis realtime untuk saling mengenal (Vercel + Supabase + Claude)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@supabase/supabase-js": "2.119.2"
+  },
+  "devDependencies": {
+    "express": "^5.1.0"
+  }
+}
