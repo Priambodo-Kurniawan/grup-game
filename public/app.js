@@ -1,4 +1,4 @@
-/* global HINTS, I18N, t, ART, Sound */
+/* global HINTS, I18N, t, ART, Sound, ShareCard */
 // Klien: aksi dikirim ke /api/game, perubahan state diterima lewat Supabase Realtime
 // (atau Server-Sent Events saat dijalankan lokal dengan `npm run dev`).
 const $app = document.getElementById("app");
@@ -827,6 +827,7 @@ function finalView() {
         <h1 class="center">${t("finalResults")}</h1>
         ${note ? `<p class="muted center small">${esc(note)}</p>` : ""}
         <div class="podium">${podium}</div>
+        <div class="sc-cta"><button class="btn big sc-open" id="memory">${t("scOpen")}</button><p>${t("scOpenSub")}</p></div>
         <div class="grid3">
           ${st.mystery ? `<div class="card stat">🕵️ <b>${t("mostMysterious")}</b><br/>${esc(st.mystery.name)}<span class="muted small">${t("mostMysteriousSub")}</span></div>` : ""}
           ${st.open ? `<div class="card stat">📖 <b>${t("easiestRead")}</b><br/>${esc(st.open.name)}<span class="muted small">${t("easiestReadSub")}</span></div>` : ""}
@@ -852,6 +853,7 @@ function finalView() {
       </div>`;
     },
     bind() {
+      document.getElementById("memory").onclick = () => ShareCard.open(S);
       const a = document.getElementById("again");
       if (a)
         a.onclick = () => {

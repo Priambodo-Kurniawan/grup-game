@@ -72,6 +72,16 @@ Browser ──POST /api/game──▶ Vercel Function ──▶ Supabase Postgre
 - Semua teks tampilan ada di `public/i18n.js`, contoh pertanyaan panduan di `public/hints.js`, dan pesan dari server di `lib/messages.js`.
 - Setiap room punya bahasa isi, yaitu bahasa host saat membuat room. Pertanyaan dari AI dan template ditulis dalam bahasa itu, walaupun tiap pemain boleh memakai tampilan bahasa lain.
 
+## Kartu kenangan (share / simpan gambar)
+
+Di layar hasil akhir, setiap pemain bisa menekan **📸 Bikin kartu kenangan** untuk membuat gambar siap bagikan:
+
+1. **Pilih fakta**: maksimal 3 (Feed) atau 4 (Story). Fakta yang paling jarang ditebak benar dipilih otomatis.
+2. **Foto grup**: ambil langsung dengan kamera atau unggah dari galeri. Foto bisa digeser langsung di pratinjau dan diperbesar.
+3. **Desain**: Pesta, Ceria (polaroid), atau Neon; ukuran Feed 4:5 (1080×1350) atau Story 9:16 (1080×1920); juara bisa ditampilkan.
+
+Hasilnya PNG berisi judul game, foto, fakta pilihan, dan ajakan main berisi alamat situs, jadi sekaligus jadi promosi. Tombol **Simpan gambar** mengunduh PNG; tombol **Bagikan** membuka menu share bawaan HP (muncul jika browser mendukung). Semua diproses di perangkat (`public/share-card.js`): foto tidak pernah dikirim ke server.
+
 ## Suara
 
 Semua efek suara dan musik dibuat langsung di browser dengan Web Audio API: orisinal, tanpa file audio. Musik latar hanya diputar di layar host, seperti layar besar di Kahoot. Efek suara (bergabung, soal baru, tik-tik detik terakhir, benar/salah, drumroll, fanfare + konfeti) berbunyi di semua perangkat. Tombol **Suara** di pojok kanan atas untuk menyalakan atau mematikannya. Browser baru mengizinkan suara setelah pengguna mengetuk layar sekali.
