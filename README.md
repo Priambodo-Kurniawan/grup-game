@@ -66,6 +66,12 @@ Browser ──POST /api/game──▶ Vercel Function ──▶ Supabase Postgre
 - Timer: batas waktu disimpan di database. Saat hitung mundur habis, browser memanggil aksi `tick` dan server membuka jawaban. Kalau semua pemain sudah menjawab, jawaban langsung dibuka.
 - Room yang lebih tua dari 2 hari otomatis dihapus saat room baru dibuat.
 
+## Bahasa (Indonesia & English)
+
+- Tombol **ID | EN** di pojok kanan atas mengganti bahasa tampilan. Bahasa awal mengikuti bahasa browser, dan pilihan disimpan per perangkat.
+- Semua teks tampilan ada di `public/i18n.js`, contoh pertanyaan panduan di `public/hints.js`, dan pesan dari server di `lib/messages.js`.
+- Setiap room punya bahasa isi, yaitu bahasa host saat membuat room. Pertanyaan dari AI dan template ditulis dalam bahasa itu, walaupun tiap pemain boleh memakai tampilan bahasa lain.
+
 ## Suara
 
 Semua efek suara dan musik dibuat langsung di browser dengan Web Audio API: orisinal, tanpa file audio. Musik latar hanya diputar di layar host, seperti layar besar di Kahoot. Efek suara (bergabung, soal baru, tik-tik detik terakhir, benar/salah, drumroll, fanfare + konfeti) berbunyi di semua perangkat. Tombol **Suara** di pojok kanan atas untuk menyalakan atau mematikannya. Browser baru mengizinkan suara setelah pengguna mengetuk layar sekali.

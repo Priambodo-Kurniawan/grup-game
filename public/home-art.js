@@ -46,12 +46,11 @@
   ];
 
   function hero() {
-    const tiles = [
-      [C.red, "Andi"],
-      [C.blue, "Sari"],
-      [C.yellow, "Budi"],
-      [C.green, "Rina"],
-    ]
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const names = t("heroNames");
+    const [q1, q2] = t("heroQ");
+    const tiles = [C.red, C.blue, C.yellow, C.green]
+      .map((c, i) => [c, esc(names[i])])
       .map(([c, n], i) => {
         const x = 150 + (i % 2) * 134;
         const y = 168 + Math.floor(i / 2) * 58;
@@ -60,7 +59,7 @@
           <text x="44" y="32" font-family="Montserrat, sans-serif" font-weight="800" font-size="18" fill="#fff">${n}</text></g>`;
       })
       .join("");
-    return `<svg class="lp-art" viewBox="0 0 560 430" role="img" aria-label="Ilustrasi teman-teman menebak jawaban kuis di layar">
+    return `<svg class="lp-art" viewBox="0 0 560 430" role="img" aria-label="${esc(t("heroAlt"))}">
       <circle cx="280" cy="200" r="190" fill="rgba(255,255,255,.07)"/>
       <circle cx="280" cy="200" r="130" fill="rgba(255,255,255,.06)"/>
       <g class="lp-float f1" transform="translate(70 70)">${shapes[0](C.red)}</g>
@@ -72,10 +71,10 @@
         <rect x="132" y="58" width="296" height="250" rx="22" fill="#2a1745"/>
         <rect x="140" y="66" width="280" height="234" rx="16" fill="#f2effa"/>
         <rect x="150" y="78" width="70" height="20" rx="5" fill="${C.teal}"/>
-        <text x="185" y="93" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="11" fill="#fff">FAKTA</text>
+        <text x="185" y="93" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="11" fill="#fff">${esc(t("FACT"))}</text>
         <circle cx="396" cy="88" r="15" fill="#46178f"/><text x="396" y="94" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="15" fill="#fff">12</text>
-        <text x="280" y="126" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="800" font-size="17" fill="#1d1b2e">Siapa yang pernah tinggal</text>
-        <text x="280" y="148" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="800" font-size="17" fill="#1d1b2e">di Jepang 2 tahun?</text>
+        <text x="280" y="126" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="800" font-size="17" fill="#1d1b2e">${esc(q1)}</text>
+        <text x="280" y="148" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="800" font-size="17" fill="#1d1b2e">${esc(q2)}</text>
         ${tiles}
       </g>
       <!-- karakter -->
@@ -93,7 +92,7 @@
     host: () => `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#f0e9ff"/>${blob(60, 70, 0.62, C.purple, { mood: "grin", hat: crown })}</svg>`,
     name: () => `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#ffe9ec"/>
       <g transform="rotate(-8 60 60)"><rect x="18" y="32" width="84" height="58" rx="10" fill="#fff" stroke="${C.red}" stroke-width="4"/><rect x="18" y="32" width="84" height="20" rx="8" fill="${C.red}"/>
-      <text x="60" y="47" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="11" fill="#fff">HALO, AKU</text>
+      <text x="60" y="47" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="11" fill="#fff">${t("nameTag")}</text>
       <path d="M32 74 q8 -14 16 0 t16 0 t16 0" stroke="#2a1745" stroke-width="5" fill="none" stroke-linecap="round"/></g></svg>`,
     write: () => `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#fff4d6"/>
       <rect x="28" y="22" width="60" height="78" rx="8" fill="#fff" stroke="#e0d6c0" stroke-width="3"/>

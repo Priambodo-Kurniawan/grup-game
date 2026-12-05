@@ -1,4 +1,4 @@
-/* global FACT_HINTS, FACT_EXAMPLES, ASSUMPTION_HINTS, ASSUMPTION_EXAMPLES */
+/* global HINTS, I18N, t, ART, Sound */
 // Klien: aksi dikirim ke /api/game, perubahan state diterima lewat Supabase Realtime
 // (atau Server-Sent Events saat dijalankan lokal dengan `npm run dev`).
 const $app = document.getElementById("app");
@@ -58,11 +58,11 @@ async function api(action, payload = {}, { quiet = false } = {}) {
     const r = await fetch("/api/game", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, code, hostToken: saved.hostToken, playerToken: saved.playerToken, ...payload }),
+      body: JSON.stringify({ action, code, lang: I18N.lang, hostToken: saved.hostToken, playerToken: saved.playerToken, ...payload }),
     });
-    res = await r.json().catch(() => ({ error: "Server tidak menjawab dengan benar." }));
+    res = await r.json().catch(() => ({ error: t("badServer") }));
   } catch {
-    res = { error: "Koneksi terputus. Coba lagi." };
+    res = { error: t("connLost") };
   }
   if (res.now) clockOffset = res.now - Date.now();
   if (res.error && !quiet) toast(res.error);
@@ -79,7 +79,8 @@ async function emit(event, payload = {}) {
 const pick = (arr, k) => [...arr].sort(() => Math.random() - 0.5).slice(0, k);
 const colorOf = (name) => (S ? COLORS[S.names.indexOf(name) % COLORS.length] : "c0");
 const avatar = (name) => `<span class="av ${colorOf(name)}">${esc((name || "?").slice(0, 1).toUpperCase())}</span>`;
-const fmtPts = (n) => n.toLocaleString("id-ID");
+const fmtPts = (n) => Number(n || 0).toLocaleString(I18N.locale());
+const hints = () => HINTS[I18N.lang] || HINTS.id;
 
 // ---------- connection ----------
 function roomFromUrl() {
@@ -92,7 +93,7 @@ function applyState(st) {
   let me = saved.name && st.claimed.includes(saved.name) ? saved.name : null;
   if (saved.name && !me) {
     store.set(st.code, { name: null });
-    if (S) toast("Namamu dilepas. Pilih nama lagi ya.");
+    if (S) toast(t("released"));
   }
   if (st.phase === "lobby" || (S && st.round !== S.round)) {
     drafts.facts = [];
@@ -177,7 +178,7 @@ let closeSheets = null;
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !S && closeSheets) closeSheets();
 });
-const CHIPS = `<li><span>⚡</span> Realtime di semua HP</li><li><span>✨</span> Pertanyaan disusun AI</li><li><span>🔊</span> Musik & efek suara seru</li><li><span>🏆</span> Podium juara</li>`;
+const chipsHtml = () => ["⚡", "✨", "🔊", "🏆"].map((ic, i) => `<li><span>${ic}</span> ${t("chips")[i]}</li>`).join("");
 function render() {
   document.body.classList.toggle("is-home", !S);
   renderTop();
@@ -193,16 +194,23 @@ function render() {
 
 function renderTop() {
   const muted = Sound.isMuted();
-  const btn = `<button class="pill sound" id="snd" aria-pressed="${muted}" title="${muted ? "Nyalakan suara" : "Matikan suara"}">${muted ? "🔇 Suara mati" : "🔊 Suara"}</button>`;
+  const other = I18N.lang === "id" ? "en" : "id";
+  const btns = `<button class="pill sound" id="snd" aria-pressed="${muted}" title="${t(muted ? "soundOffTitle" : "soundOnTitle")}" aria-label="${t(muted ? "soundOffTitle" : "soundOnTitle")}">${(([ico, ...rest]) => `${ico}<span class="lbl"> ${rest.join(" ")}</span>`)(t(muted ? "soundOff" : "soundOn").split(" "))}</button>
+    <button class="pill sound lang" id="lang" title="${t("langSwitchTitle")}" aria-label="${t("langSwitchTitle")}"><b class="${I18N.lang === "id" ? "cur" : ""}">ID</b><span>|</span><b class="${I18N.lang === "en" ? "cur" : ""}">EN</b></button>`;
   $top.innerHTML = S
-    ? `<span class="pill">Room <b>${esc(S.code)}</b></span>
+    ? `<span class="pill">${t("room")} <b>${esc(S.code)}</b></span>
     ${S.me ? `<span class="pill me">${avatar(S.me)} ${esc(S.me)}</span>` : ""}
-    ${S.isHost ? `<span class="pill host">Host</span>` : ""}${btn}`
-    : btn;
+    ${S.isHost ? `<span class="pill host">${t("host")}</span>` : ""}${btns}`
+    : btns;
   document.getElementById("snd").onclick = () => {
     Sound.toggle();
     if (S) soundForState(null, S);
     renderTop();
+  };
+  document.getElementById("lang").onclick = () => {
+    I18N.set(other);
+    lastKey = null; // paksa gambar ulang semua teks
+    render();
   };
 }
 
@@ -292,67 +300,67 @@ function renderHome() {
   render();
 }
 function homeView() {
+  const sheetHead = (title) =>
+    `<div class="lp-sheet-head"><span class="lp-grip" aria-hidden="true"></span><h2>${title}</h2><button type="button" class="lp-close" data-sheet="" aria-label="${t("close")}">✕</button></div>`;
   return {
-    key: "home",
+    key: "home:" + I18N.lang,
     html: () => `
       ${ART.backdrop()}
       <section class="lp-hero">
         <div class="lp-copy">
-          <span class="lp-badge">Game kuis untuk grup</span>
+          <span class="lp-badge">${t("badge")}</span>
           <h1 class="lp-title" aria-label="Siapa Dia?">${["S", "i", "a", "p", "a"].map((c, i) => `<span class="t${i % 4}">${c}</span>`).join("")} ${["D", "i", "a", "?"].map((c, i) => `<span class="t${(i + 1) % 4}">${c}</span>`).join("")}</h1>
-          <p class="lp-tag">Tulis fakta tentang dirimu, tebak-tebakan soal temanmu, lalu adu cepat menjawab: <b>ini tentang siapa?</b></p>
-          <p class="lp-tag-short">Tebak fakta & asumsi tentang temanmu. <b>Ini tentang siapa?</b></p>
+          <p class="lp-tag">${t("tagline")}</p>
+          <p class="lp-tag-short">${t("taglineShort")}</p>
           <form class="lp-join" id="joinForm">
-            <label for="joinCode" class="sr">Kode room</label>
-            <input id="joinCode" maxlength="6" placeholder="KODE ROOM" autocomplete="off" required />
-            <button class="btn big dark">Masuk</button>
+            <label for="joinCode" class="sr">${t("roomCode")}</label>
+            <input id="joinCode" maxlength="6" placeholder="${t("roomCodePh")}" autocomplete="off" required />
+            <button class="btn big dark">${t("enter")}</button>
           </form>
-          <p class="lp-or">Jadi host? <a href="#create" class="lp-link" data-open="create">Buat room baru ↓</a></p>
+          <p class="lp-or">${t("beHost")} <a href="#create" class="lp-link" data-open="create">${t("createNew")}</a></p>
         </div>
         <div class="lp-visual">${ART.hero()}</div>
       </section>
 
-      <ul class="lp-chips lp-desk">${CHIPS}</ul>
+      <ul class="lp-chips lp-desk">${chipsHtml()}</ul>
 
       <div class="lp-scrim" data-sheet=""></div>
-      <section class="lp-create lp-sheet" id="create" aria-label="Buat room">
-        <div class="lp-sheet-head"><span class="lp-grip" aria-hidden="true"></span><h2>Buat room</h2><button type="button" class="lp-close" data-sheet="" aria-label="Tutup">✕</button></div>
+      <section class="lp-create lp-sheet" id="create" aria-label="${t("createRoom")}">
+        ${sheetHead(t("createRoom"))}
         <form class="card lp-create-card" id="createForm">
           <div class="lp-create-head">
             <div class="lp-mini">${ART.icons.host()}</div>
-            <div><h2>Buat room</h2><p class="muted">Kamu jadi host. Masukkan nama-nama pemain di grupmu.</p></div>
+            <div><h2>${t("createRoom")}</h2><p class="muted">${t("createDesc")}</p></div>
           </div>
-          <label>Nama-nama pemain <small>(satu per baris)</small>
-            <textarea id="names" rows="5" placeholder="Andi&#10;Budi&#10;Citra&#10;Dewi" required></textarea>
+          <label>${t("playerNames")} <small>${t("onePerLine")}</small>
+            <textarea id="names" rows="5" placeholder="${esc(t("namesPh"))}" required></textarea>
           </label>
-          <label>Jumlah fakta & asumsi per orang
+          <label>${t("perPerson")}
             <select id="nCount">${[1, 2, 3, 4, 5].map((n) => `<option ${n === 3 ? "selected" : ""}>${n}</option>`).join("")}</select>
           </label>
-          <button class="btn big alt">Buat room</button>
+          <p class="muted small">${t("roomLangNote")}</p>
+          <button class="btn big alt">${t("createRoom")}</button>
         </form>
       </section>
 
-      <section class="lp-steps lp-sheet" id="how" aria-label="Cara main">
-        <div class="lp-sheet-head"><span class="lp-grip" aria-hidden="true"></span><h2>Cara main</h2><button type="button" class="lp-close" data-sheet="" aria-label="Tutup">✕</button></div>
-        <h2 class="lp-desk">Cara main</h2>
+      <section class="lp-steps lp-sheet" id="how" aria-label="${t("howTo")}">
+        ${sheetHead(t("howTo"))}
+        <h2 class="lp-desk">${t("howTo")}</h2>
         <ol>
-          ${[
-            ["host", "Buat room", "Host mengisi daftar nama pemain dan membagikan kode room."],
-            ["name", "Pilih namamu", "Buka link atau masukkan kode, lalu pilih namamu. Satu nama untuk satu orang."],
-            ["write", "Tulis fakta & asumsi", "Fakta unik tentang dirimu, dan tebakanmu tentang teman. Ada contoh pertanyaan sebagai panduan."],
-            ["guess", "Tebak siapa!", "AI menyusun soal. Tebak pemilik fakta. Untuk asumsi, yang dimaksud menjawab benar atau salah."],
-            ["win", "Naik podium", "Jawab cepat dan benar untuk poin terbanyak. Di akhir ada rekap semua jawaban."],
-          ]
-            .map(([icon, title, text], i) => `<li class="lp-step"><div class="lp-ic">${ART.icons[icon]()}<b>${i + 1}</b></div><h3>${title}</h3><p>${text}</p></li>`)
+          ${["host", "name", "write", "guess", "win"]
+            .map((icon, i) => {
+              const [title, text] = t("steps")[i];
+              return `<li class="lp-step"><div class="lp-ic">${ART.icons[icon]()}<b>${i + 1}</b></div><h3>${title}</h3><p>${text}</p></li>`;
+            })
             .join("")}
         </ol>
-        <ul class="lp-chips lp-mob">${CHIPS}</ul>
+        <ul class="lp-chips lp-mob">${chipsHtml()}</ul>
       </section>
-      <footer class="lp-foot">Siapa Dia? · dibuat untuk grup yang ingin makin akrab</footer>
+      <footer class="lp-foot">${t("footer")}</footer>
       <nav class="lp-tabs" aria-label="Menu">
-        <button type="button" data-sheet="" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Main</button>
-        <button type="button" data-sheet="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>Buat room</button>
-        <button type="button" data-sheet="how"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 16h-2v-2h2zm2.1-7.7l-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a2 2 0 10-3.4-1.4H8a4 4 0 118 0c0 .9-.4 1.7-.9 2.3z"/></svg>Cara main</button>
+        <button type="button" data-sheet="" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>${t("tabPlay")}</button>
+        <button type="button" data-sheet="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>${t("createRoom")}</button>
+        <button type="button" data-sheet="how"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 16h-2v-2h2zm2.1-7.7l-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a2 2 0 10-3.4-1.4H8a4 4 0 118 0c0 .9-.4 1.7-.9 2.3z"/></svg>${t("howTo")}</button>
       </nav>`,
     bind() {
       // Di HP: "Buat room" & "Cara main" tampil sebagai pop-up dari bawah (bottom sheet).
@@ -395,10 +403,9 @@ function nameButtons(forHost) {
   return S.names
     .map((n) => {
       const taken = S.claimed.includes(n);
-      const online = S.online.includes(n);
       return `<button class="namebtn ${taken ? "taken" : ""}" data-name="${esc(n)}" ${taken ? "disabled" : ""}>
         ${avatar(n)} <span>${esc(n)}</span>
-        ${taken ? "<small>sudah dipilih</small>" : forHost ? "<small>belum ada</small>" : ""}
+        ${taken ? `<small>${t("taken")}</small>` : forHost ? `<small>${t("notYet")}</small>` : ""}
       </button>`;
     })
     .join("");
@@ -413,13 +420,13 @@ async function claim(name) {
 }
 function claimView() {
   return {
-    key: "claim:" + S.names.join("|") + S.claimed.join("|") + S.online.join("|"),
+    key: "claim:" + I18N.lang + S.names.join("|") + S.claimed.join("|"),
     html: () => `
       <div class="card narrow">
-        <h2>Kamu siapa?</h2>
-        <p class="muted">Pilih namamu. Satu nama hanya bisa dipakai satu orang.</p>
+        <h2>${t("whoAreYou")}</h2>
+        <p class="muted">${t("pickYourName")}</p>
         <div class="names">${nameButtons(false)}</div>
-        ${S.phase !== "lobby" ? `<p class="muted">Game sudah berjalan — kamu masih bisa masuk dengan nama yang belum dipakai.</p>` : ""}
+        ${S.phase !== "lobby" ? `<p class="muted">${t("lateJoin")}</p>` : ""}
       </div>`,
     bind() {
       $app.querySelectorAll(".namebtn:not(.taken)").forEach((b) => (b.onclick = () => claim(b.dataset.name)));
@@ -428,15 +435,15 @@ function claimView() {
 }
 function waitLobbyView() {
   return {
-    key: "wait:" + S.claimed.join("|") + S.online.join("|") + S.n,
+    key: "wait:" + I18N.lang + S.claimed.join("|") + S.n,
     html: () => `
       <div class="card narrow center">
         <div class="bigav">${avatar(S.me)}</div>
-        <h2>Halo, ${esc(S.me)}! 👋</h2>
-        <p>Tunggu host memulai permainan…</p>
-        <p class="muted">Nanti kamu akan menulis <b>${S.n} fakta</b> tentang dirimu dan <b>${S.n} asumsi</b> tentang teman-teman.</p>
+        <h2>${t("hello", { name: esc(S.me) })}</h2>
+        <p>${t("waitHost")}</p>
+        <p class="muted">${t("youWillWrite", { n: S.n })}</p>
         <div class="chips">${S.claimed.map((n) => `<span class="chip">${avatar(n)} ${esc(n)}</span>`).join("")}</div>
-        <button class="btn ghost small" id="leave">Bukan saya, ganti nama</button>
+        <button class="btn ghost small" id="leave">${t("notMe")}</button>
       </div>`,
     bind() {
       document.getElementById("leave").onclick = () => emit("player:leaveName");
@@ -446,60 +453,64 @@ function waitLobbyView() {
 function hostLobbyView() {
   const link = `${location.origin}/?room=${S.code}`;
   return {
-    key: "hostlobby:" + S.names.join("|") + S.claimed.join("|") + S.online.join("|") + S.n + S.me,
+    key: "hostlobby:" + I18N.lang + S.names.join("|") + S.claimed.join("|") + S.n + S.me,
     html: () => `
       <div class="grid2">
         <div class="card center">
-          <p class="muted">Ajak pemain membuka</p>
+          <p class="muted">${t("invitePlayers")}</p>
           <div class="joinlink">${esc(location.host)}</div>
-          <p class="muted">dan masukkan kode</p>
+          <p class="muted">${t("andEnterCode")}</p>
           <div class="code">${esc(S.code)}</div>
-          <button class="btn ghost small" id="copy">Salin link undangan</button>
+          <button class="btn ghost small" id="copy">${t("copyInvite")}</button>
           <hr />
-          <label>Jumlah fakta & asumsi per orang
+          <label>${t("perPerson")}
             <select id="nSel">${[1, 2, 3, 4, 5].map((n) => `<option ${n === S.n ? "selected" : ""}>${n}</option>`).join("")}</select>
           </label>
-          <label>Kamu ikut main juga?
+          <label>${t("alsoPlay")}
             <select id="playAs" ${S.me ? "disabled" : ""}>
-              <option value="">— Tidak, saya hanya host —</option>
+              <option value="">${t("hostOnly")}</option>
               ${S.names.map((n) => `<option ${n === S.me ? "selected" : ""} ${S.claimed.includes(n) && n !== S.me ? "disabled" : ""}>${esc(n)}</option>`).join("")}
             </select>
           </label>
-          <button class="btn big" id="start">Mulai isi fakta & asumsi →</button>
-          <p class="muted small">${S.claimed.length} dari ${S.names.length} pemain sudah bergabung</p>
+          <button class="btn big" id="start">${t("startWriting")}</button>
+          <p class="muted small">${t("joinedCount", { a: S.claimed.length, b: S.names.length })}</p>
         </div>
         <div class="card">
-          <h3>Pemain</h3>
+          <h3>${t("players")}</h3>
           <ul class="plist">
             ${S.names
               .map((n) => {
                 const taken = S.claimed.includes(n);
-                const on = S.online.includes(n);
                 return `<li>${avatar(n)} <span class="grow">${esc(n)}</span>
-                  <span class="status ${taken ? (on ? "on" : "off") : ""}">${taken ? "bergabung" : "menunggu"}</span>
-                  ${taken ? `<button class="x" data-release="${esc(n)}" title="Lepas nama ini">⟲</button>` : ""}</li>`;
+                  <span class="status ${taken ? "on" : ""}">${t(taken ? "joined" : "waiting")}</span>
+                  ${taken ? `<button class="x" data-release="${esc(n)}" title="${t("releaseTitle")}">⟲</button>` : ""}</li>`;
               })
               .join("")}
           </ul>
           <details>
-            <summary>Ubah daftar nama</summary>
+            <summary>${t("editNames")}</summary>
             <textarea id="editNames" rows="6">${esc(S.names.join("\n"))}</textarea>
-            <button class="btn small" id="saveNames">Simpan</button>
+            <button class="btn small" id="saveNames">${t("save")}</button>
           </details>
         </div>
       </div>`,
     bind() {
       document.getElementById("copy").onclick = () => {
         navigator.clipboard?.writeText(link);
-        toast("Link disalin: " + link);
+        toast(t("linkCopied", { link }));
       };
       document.getElementById("nSel").onchange = (e) => emit("host:setN", { n: Number(e.target.value) });
-      document.getElementById("playAs").onchange = (e) => e.target.value && claim(e.target.value);
+      document.getElementById("playAs").onchange = (e) => {
+        if (e.target.value) claim(e.target.value);
+      };
       document.getElementById("start").onclick = () => emit("host:startInput");
       document.getElementById("saveNames").onclick = () =>
         emit("host:setNames", { names: document.getElementById("editNames").value.split(/\n|,/) });
       $app.querySelectorAll("[data-release]").forEach(
-        (b) => (b.onclick = () => confirm(`Lepas nama ${b.dataset.release}?`) && emit("host:release", { name: b.dataset.release }))
+        (b) =>
+          (b.onclick = () => {
+            if (confirm(t("releaseConfirm", { name: b.dataset.release }))) emit("host:release", { name: b.dataset.release });
+          })
       );
     },
   };
@@ -509,7 +520,7 @@ function hostLobbyView() {
 function progressHtml() {
   const players = S.claimed;
   return `<div class="progress">
-    <b>${S.submitted.length}/${players.length}</b> pemain sudah mengirim
+    ${t("submittedCount", { a: S.submitted.length, b: players.length })}
     <div class="chips">${players
       .map((n) => `<span class="chip ${S.submitted.includes(n) ? "done" : ""}">${avatar(n)} ${esc(n)} ${S.submitted.includes(n) ? "✓" : "…"}</span>`)
       .join("")}</div>
@@ -520,53 +531,52 @@ function hostControlsInput() {
   const all = S.submitted.length >= S.claimed.length;
   return `<div class="hostbar">
     <button class="btn ${all ? "" : "alt"}" id="gen" ${S.submitted.length < 2 ? "disabled" : ""}>
-      ${all ? "Semua siap — buat pertanyaan ✨" : "Buat pertanyaan sekarang (yang belum kirim dilewati)"}
+      ${t(all ? "genAllReady" : "genNow")}
     </button></div>`;
 }
 function inputView() {
   const submitted = !!S.mySubmission;
   const isPlayer = !!S.me;
+  const H = hints();
   return {
-    key: `input:${submitted}:${isPlayer}`,
+    key: `input:${I18N.lang}:${submitted}:${isPlayer}`,
     html: () => {
       if (!isPlayer || submitted) {
         return `<div class="card narrow center">
-          <h2>${isPlayer ? "Terkirim! 🎉" : "Pemain sedang menulis…"}</h2>
-          <p class="muted">${isPlayer ? "Tunggu teman-teman lain selesai menulis." : "Pertanyaan bisa dibuat setelah semua pemain mengirim."}</p>
+          <h2>${t(isPlayer ? "sent" : "playersWriting")}</h2>
+          <p class="muted">${t(isPlayer ? "waitOthersWrite" : "canGenerateAfter")}</p>
           <div id="prog">${progressHtml()}</div>
           <div id="hc">${hostControlsInput()}</div>
         </div>`;
       }
       const others = S.claimed.filter((n) => n !== S.me);
       const allOthers = S.names.filter((n) => n !== S.me);
-      const factHints = pick(FACT_HINTS, 4);
-      const asHints = pick(ASSUMPTION_HINTS, 4);
       return `
         <form class="card wide" id="inForm">
-          <h2>📝 Fakta tentang dirimu</h2>
-          <p class="muted">Tulis ${S.n} hal tentang dirimu yang mungkin belum diketahui teman-teman. Makin unik, makin seru!</p>
-          <div class="hints" id="factHints"><span>Butuh ide?</span>${factHints.map((x) => `<span class="hint">${esc(x)}</span>`).join("")}
-            <button type="button" class="link" data-more="fact">ide lain ↻</button></div>
+          <h2>${t("factsTitle")}</h2>
+          <p class="muted">${t("factsDesc", { n: S.n })}</p>
+          <div class="hints" id="factHints"><span>${t("needIdea")}</span>${pick(H.facts, 4).map((x) => `<span class="hint">${esc(x)}</span>`).join("")}
+            <button type="button" class="link" data-more="fact">${t("moreIdeas")}</button></div>
           ${Array.from({ length: S.n }, (_, i) => `
             <label class="row"><span class="num">${i + 1}</span>
-              <input data-fact="${i}" maxlength="200" placeholder="mis. ${esc(FACT_EXAMPLES[i % FACT_EXAMPLES.length])}" value="${esc(drafts.facts[i] || "")}" required />
+              <input data-fact="${i}" maxlength="200" placeholder="${esc(t("eg", { x: H.factEx[i % H.factEx.length] }))}" value="${esc(drafts.facts[i] || "")}" required />
             </label>`).join("")}
 
-          <h2>🔮 Asumsi tentang orang lain</h2>
-          <p class="muted">Pilih seorang teman dan tulis tebakanmu tentang dia. Nanti dia yang mengonfirmasi benar atau salah!</p>
-          <div class="hints" id="asHints"><span>Butuh ide?</span>${asHints.map((x) => `<span class="hint">${esc(x)}</span>`).join("")}
-            <button type="button" class="link" data-more="as">ide lain ↻</button></div>
+          <h2>${t("asTitle")}</h2>
+          <p class="muted">${t("asDesc")}</p>
+          <div class="hints" id="asHints"><span>${t("needIdea")}</span>${pick(H.as, 4).map((x) => `<span class="hint">${esc(x)}</span>`).join("")}
+            <button type="button" class="link" data-more="as">${t("moreIdeas")}</button></div>
           ${Array.from({ length: S.n }, (_, i) => {
             const cur = drafts.assumptions[i] || {};
             const defTarget = cur.target || others[i % Math.max(others.length, 1)] || allOthers[i % allOthers.length];
             return `<div class="row as">
               <span class="num">${i + 1}</span>
               <select data-target="${i}">${allOthers.map((n) => `<option ${n === defTarget ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-              <input data-as="${i}" maxlength="200" placeholder="mis. ${esc(ASSUMPTION_EXAMPLES[i % ASSUMPTION_EXAMPLES.length])}" value="${esc(cur.text || "")}" required />
+              <input data-as="${i}" maxlength="200" placeholder="${esc(t("eg", { x: H.asEx[i % H.asEx.length] }))}" value="${esc(cur.text || "")}" required />
             </div>`;
           }).join("")}
-          <p class="muted small">Tips: tulis sopan ya — asumsi akan dibacakan ke semua orang (nama tidak disebut, tapi yang dimaksud akan mengonfirmasi).</p>
-          <button class="btn big">Kirim</button>
+          <p class="muted small">${t("politeTip")}</p>
+          <button class="btn big">${t("send")}</button>
           <div id="prog">${progressHtml()}</div>
           <div id="hc">${hostControlsInput()}</div>
         </form>`;
@@ -600,7 +610,7 @@ function inputView() {
             const isFact = b.dataset.more === "fact";
             const box = document.getElementById(isFact ? "factHints" : "asHints");
             box.querySelectorAll(".hint").forEach((el) => el.remove());
-            const list = pick(isFact ? FACT_HINTS : ASSUMPTION_HINTS, 4);
+            const list = pick(isFact ? H.facts : H.as, 4);
             box.querySelector("span").after(...list.map((x) => Object.assign(document.createElement("span"), { className: "hint", textContent: x })));
           })
       );
@@ -617,19 +627,19 @@ function bindGen() {
   if (g)
     g.onclick = () => {
       const missing = S.claimed.filter((n) => !S.submitted.includes(n));
-      if (missing.length && !confirm(`${missing.join(", ")} belum mengirim dan tidak akan ikut. Lanjut?`)) return;
+      if (missing.length && !confirm(t("missingConfirm", { names: missing.join(", ") }))) return;
       emit("host:generate");
     };
 }
 
 function generatingView() {
   return {
-    key: "gen",
+    key: "gen:" + I18N.lang,
     html: () => `<div class="card narrow center">
       <div class="spinner"></div>
-      <h2>AI sedang meracik pertanyaan…</h2>
-      <p class="muted">Bersiap! Sebentar lagi kuis dimulai.</p>
-      ${S.isHost ? `<p class="muted small">Macet lebih dari 1 menit? <button class="link" id="regen">Coba lagi</button></p>` : ""}
+      <h2>${t("generating")}</h2>
+      <p class="muted">${t("getReady")}</p>
+      ${S.isHost ? `<p class="muted small">${t("stuck")} <button class="link" id="regen">${t("retry")}</button></p>` : ""}
     </div>`,
     bind() {
       const r = document.getElementById("regen");
@@ -662,16 +672,20 @@ function startTimer() {
   tick();
   timerHandle = setInterval(tick, 200);
 }
+const kindLabel = (type) => t(type === "fact" ? "FACT" : "ASSUMPTION");
 function questionHeader(q) {
   return `<div class="qhead">
-    <span class="tag ${q.type}">${q.type === "fact" ? "FAKTA" : "ASUMSI"}</span>
-    <span class="muted">Soal ${q.number}/${q.total}</span>
+    <span class="tag ${q.type}">${kindLabel(q.type)}</span>
+    <span class="muted">${t("questionN", { a: q.number, b: q.total })}</span>
   </div>`;
+}
+function countText(q) {
+  return t("answeredCount", { a: q.answeredCount, b: q.eligibleCount }) + (q.type === "assumption" ? t(q.confirmed ? "confirmed" : "awaitingConfirm") : "");
 }
 function questionView() {
   const q = S.question;
   return {
-    key: `q:${q.id}:${q.role}:${q.myAnswer ?? ""}:${q.myConfirmation ?? ""}`,
+    key: `q:${I18N.lang}:${q.id}:${q.role}:${q.myAnswer ?? ""}:${q.myConfirmation ?? ""}`,
     html: () => {
       let body = "";
       if (q.role === "guesser" && !q.myAnswer) {
@@ -683,20 +697,20 @@ function questionView() {
           )
           .join("")}</div>`;
       } else if (q.role === "guesser") {
-        body = `<div class="waitbox">Jawabanmu: <b>${esc(q.myAnswer)}</b><br/><span class="muted">Menunggu yang lain…</span></div>`;
+        body = `<div class="waitbox">${t("yourAnswer", { x: esc(q.myAnswer) })}<br/><span class="muted">${t("waitOthers")}</span></div>`;
       } else if (q.role === "target") {
         body =
           q.myConfirmation === null || q.myConfirmation === undefined
-            ? `<div class="waitbox target">🎯 <b>Ini tentang kamu!</b><br/>Apakah asumsi ini benar?
-                <div class="tf"><button class="btn yes" data-conf="1">Benar 👍</button><button class="btn no" data-conf="0">Salah 👎</button></div>
-                <span class="muted small">Jangan kasih tahu yang lain dulu 🤫</span></div>`
-            : `<div class="waitbox">Kamu menjawab: <b>${q.myConfirmation ? "Benar" : "Salah"}</b><br/><span class="muted">Ssst… tunggu yang lain menebak.</span></div>`;
+            ? `<div class="waitbox target">${t("aboutYou")}
+                <div class="tf"><button class="btn yes" data-conf="1">${t("yes")}</button><button class="btn no" data-conf="0">${t("no")}</button></div>
+                <span class="muted small">${t("dontTell")}</span></div>`
+            : `<div class="waitbox">${t("youAnswered", { x: t(q.myConfirmation ? "trueWord" : "falseWord") })}<br/><span class="muted">${t("shh")}</span></div>`;
       } else if (q.role === "owner") {
-        body = `<div class="waitbox">🤫 <b>Ini faktamu!</b><br/>Pasang wajah datar dan lihat siapa yang bisa menebak.</div>`;
+        body = `<div class="waitbox">${t("yourFact")}</div>`;
       } else if (q.role === "author") {
-        body = `<div class="waitbox">✍️ <b>Ini asumsimu!</b><br/>Kalau yang dimaksud bilang benar, kamu dapat bonus ${300} poin.</div>`;
+        body = `<div class="waitbox">${t("yourAssumption", { n: 300 })}</div>`;
       } else if (q.role === "loading") {
-        body = `<div class="waitbox"><span class="muted">Memuat…</span></div>`;
+        body = `<div class="waitbox"><span class="muted">${t("loading")}</span></div>`;
       } else {
         body = `<div class="options-preview">${q.options.map((n, i) => `<span class="chip ${COLORS[i % COLORS.length]}">${SHAPES[i % SHAPES.length]} ${esc(n)}</span>`).join("")}</div>`;
       }
@@ -705,14 +719,13 @@ function questionView() {
         <h1 class="question">${esc(q.question)}</h1>
         <div class="timerrow"><div class="tbar"><div id="tbar"></div></div><span id="timer" class="timer"></span></div>
         ${body}
-        <div class="foot"><span id="cnt">${q.answeredCount}/${q.eligibleCount} sudah menjawab${q.type === "assumption" ? (q.confirmed ? " · ✓ sudah dikonfirmasi" : " · menunggu konfirmasi") : ""}</span>
-        ${S.isHost ? `<button class="btn small alt" id="revealNow">Buka jawaban</button>` : ""}</div>
+        <div class="foot"><span id="cnt">${countText(q)}</span>
+        ${S.isHost ? `<button class="btn small alt" id="revealNow">${t("revealNow")}</button>` : ""}</div>
       </div>`;
     },
     patch() {
       const c = document.getElementById("cnt");
-      if (c)
-        c.textContent = `${q.answeredCount}/${q.eligibleCount} sudah menjawab${q.type === "assumption" ? (q.confirmed ? " · ✓ sudah dikonfirmasi" : " · menunggu konfirmasi") : ""}`;
+      if (c) c.textContent = countText(q);
     },
     bind() {
       startTimer();
@@ -742,20 +755,21 @@ function miniBoard(list, max = 5) {
 function revealView() {
   const q = S.question;
   return {
-    key: `rev:${q.id}`,
+    key: `rev:${I18N.lang}:${q.id}`,
     html: () => {
       const mine = S.me && q.answers[S.me];
       let myLine = "";
-      if (mine) myLine = mine.correct ? `<div class="result ok">Benar! +${fmtPts(mine.points)}</div>` : `<div class="result bad">Kurang tepat 😅 (kamu jawab ${esc(mine.guess)})</div>`;
-      else if (q.role === "guesser") myLine = `<div class="result bad">Waktu habis ⏰</div>`;
-      if (q.role === "author" && q.authorPoints) myLine = `<div class="result ok">Asumsimu benar! +${q.authorPoints}</div>`;
+      if (mine) myLine = mine.correct ? `<div class="result ok">${t("correct", { p: fmtPts(mine.points) })}</div>` : `<div class="result bad">${t("wrong", { x: esc(mine.guess) })}</div>`;
+      else if (q.role === "guesser") myLine = `<div class="result bad">${t("timeUp")}</div>`;
+      if (q.role === "author" && q.authorPoints) myLine = `<div class="result ok">${t("yourAsCorrect", { p: q.authorPoints })}</div>`;
+      const verdict = q.confirmation === true ? t("TRUE") : q.confirmation === false ? t("FALSE") : t("noReply");
       const conf =
         q.type === "assumption"
           ? `<div class="confirm ${q.confirmation === true ? "yes" : q.confirmation === false ? "no" : ""}">
-              ${esc(q.answer)} bilang asumsi ini: <b>${q.confirmation === true ? "BENAR ✅" : q.confirmation === false ? "SALAH ❌" : "tidak dijawab"}</b>
-              <div class="muted small">Asumsi dari ${esc(q.author)}${q.authorPoints ? ` (+${q.authorPoints} poin)` : ""}: “${esc(q.original)}”</div>
+              ${t("saysAssumption", { name: esc(q.answer), x: verdict })}
+              <div class="muted small">${t("assumptionFrom", { name: esc(q.author), pts: q.authorPoints ? t("ptsSuffix", { p: q.authorPoints }) : "", text: esc(q.original) })}</div>
             </div>`
-          : `<div class="muted small">Fakta asli: “${esc(q.original)}”</div>`;
+          : `<div class="muted small">${t("originalFact", { text: esc(q.original) })}</div>`;
       const guesses = Object.entries(q.answers);
       return `<div class="stage">
         ${questionHeader(q)}
@@ -769,15 +783,15 @@ function revealView() {
         ${myLine}
         <div class="grid2">
           <div class="card">
-            <h3>Tebakan</h3>
+            <h3>${t("guesses")}</h3>
             ${guesses.length ? `<ul class="plist">${guesses
               .sort((a, b) => b[1].points - a[1].points)
               .map(([n, a]) => `<li>${avatar(n)} <span class="grow">${esc(n)} → ${esc(a.guess)}</span><span class="${a.correct ? "okc" : "badc"}">${a.correct ? "+" + fmtPts(a.points) : "✗"}</span></li>`)
-              .join("")}</ul>` : `<p class="muted">Tidak ada yang menjawab.</p>`}
+              .join("")}</ul>` : `<p class="muted">${t("nobodyAnswered")}</p>`}
           </div>
-          <div class="card"><h3>Papan skor</h3>${miniBoard(S.leaderboard)}</div>
+          <div class="card"><h3>${t("scoreboard")}</h3>${miniBoard(S.leaderboard)}</div>
         </div>
-        ${S.isHost ? `<div class="hostbar"><button class="btn big" id="next">${S.isLast ? "Lihat hasil akhir 🏆" : "Soal berikutnya →"}</button></div>` : `<p class="muted center">Menunggu host melanjutkan…</p>`}
+        ${S.isHost ? `<div class="hostbar"><button class="btn big" id="next">${t(S.isLast ? "seeResults" : "nextQuestion")}</button></div>` : `<p class="muted center">${t("waitHostNext")}</p>`}
       </div>`;
     },
     bind() {
@@ -788,9 +802,16 @@ function revealView() {
 }
 
 // ----- final -----
+function aiNoteText(note) {
+  if (!note) return "";
+  if (typeof note === "string") return note; // room lama
+  if (note.ai) return t("aiUsed");
+  const why = note.error ? t("aiErr")[note.error] : "";
+  return why ? `${t("aiTemplate").replace(/\.$/, "")} (${why}).` : t("aiTemplate");
+}
 function finalView() {
   return {
-    key: "final",
+    key: "final:" + I18N.lang,
     html: () => {
       const lb = S.leaderboard;
       const podium = [lb[1], lb[0], lb[2]]
@@ -801,31 +822,33 @@ function finalView() {
         )
         .join("");
       const st = S.stats;
+      const note = aiNoteText(S.aiNote);
       return `<div class="stage">
-        <h1 class="center">🏆 Hasil Akhir</h1>
+        <h1 class="center">${t("finalResults")}</h1>
+        ${note ? `<p class="muted center small">${esc(note)}</p>` : ""}
         <div class="podium">${podium}</div>
         <div class="grid3">
-          ${st.mystery ? `<div class="card stat">🕵️ <b>Paling misterius</b><br/>${esc(st.mystery.name)}<span class="muted small">paling jarang ditebak benar</span></div>` : ""}
-          ${st.open ? `<div class="card stat">📖 <b>Paling mudah dibaca</b><br/>${esc(st.open.name)}<span class="muted small">paling sering ditebak benar</span></div>` : ""}
-          <div class="card stat">🔮 <b>Asumsi yang benar</b><br/>${st.assumptionsTrue}/${st.assumptionsTotal}<span class="muted small">tebakan tentang teman yang tepat</span></div>
+          ${st.mystery ? `<div class="card stat">🕵️ <b>${t("mostMysterious")}</b><br/>${esc(st.mystery.name)}<span class="muted small">${t("mostMysteriousSub")}</span></div>` : ""}
+          ${st.open ? `<div class="card stat">📖 <b>${t("easiestRead")}</b><br/>${esc(st.open.name)}<span class="muted small">${t("easiestReadSub")}</span></div>` : ""}
+          <div class="card stat">🔮 <b>${t("trueAssumptions")}</b><br/>${st.assumptionsTrue}/${st.assumptionsTotal}<span class="muted small">${t("trueAssumptionsSub")}</span></div>
         </div>
-        <div class="card"><h3>Peringkat lengkap</h3>${miniBoard(lb, 100)}</div>
+        <div class="card"><h3>${t("fullRanking")}</h3>${miniBoard(lb, 100)}</div>
         <div class="card">
-          <h3>Rekap semua jawaban</h3>
+          <h3>${t("recap")}</h3>
           ${S.recap
             .map(
               (r) => `<details class="recap">
-                <summary><span class="tag ${r.type}">${r.type === "fact" ? "FAKTA" : "ASUMSI"}</span> ${esc(r.question)} <b>→ ${esc(r.answer)}</b>
-                  ${r.type === "assumption" ? `<span class="${r.confirmation ? "okc" : "badc"}">${r.confirmation === true ? "✅ benar" : r.confirmation === false ? "❌ salah" : "—"}</span>` : ""}</summary>
-                <p class="muted small">${r.type === "fact" ? `Fakta dari ${esc(r.author)}` : `Asumsi ${esc(r.author)} tentang ${esc(r.answer)}`}: “${esc(r.original)}”</p>
+                <summary><span class="tag ${r.type}">${kindLabel(r.type)}</span> ${esc(r.question)} <b>→ ${esc(r.answer)}</b>
+                  ${r.type === "assumption" ? `<span class="${r.confirmation ? "okc" : "badc"}">${r.confirmation === true ? t("recapTrue") : r.confirmation === false ? t("recapFalse") : "—"}</span>` : ""}</summary>
+                <p class="muted small">${r.type === "fact" ? t("factFrom", { name: esc(r.author) }) : t("assumptionAbout", { a: esc(r.author), b: esc(r.answer) })}: “${esc(r.original)}”</p>
                 <ul class="plist">${Object.entries(r.answers)
-                  .map(([n, a]) => `<li>${avatar(n)} <span class="grow">${esc(n)} menebak ${esc(a.guess)}</span><span class="${a.correct ? "okc" : "badc"}">${a.correct ? "✓ +" + fmtPts(a.points) : "✗"}</span></li>`)
-                  .join("") || `<li class="muted">Tidak ada jawaban</li>`}</ul>
+                  .map(([n, a]) => `<li>${avatar(n)} <span class="grow">${t("guessed", { a: esc(n), b: esc(a.guess) })}</span><span class="${a.correct ? "okc" : "badc"}">${a.correct ? "✓ +" + fmtPts(a.points) : "✗"}</span></li>`)
+                  .join("") || `<li class="muted">${t("noAnswers")}</li>`}</ul>
               </details>`
             )
             .join("")}
         </div>
-        ${S.isHost ? `<div class="hostbar"><button class="btn big" id="again">Main lagi dengan grup yang sama</button></div>` : ""}
+        ${S.isHost ? `<div class="hostbar"><button class="btn big" id="again">${t("playAgain")}</button></div>` : ""}
       </div>`;
     },
     bind() {

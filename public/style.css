@@ -317,3 +317,18 @@ main { position: relative; z-index: 1; }
   .lp-chips li { font-size: .82rem; padding: 8px 12px; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .lp-sheet, .lp-sheet.open, .lp-scrim { transition: none; } }
+
+/* tombol ganti bahasa */
+.pill.lang { display: inline-flex; gap: 6px; align-items: center; }
+.pill.lang b { opacity: .55; font-weight: 800; }
+.pill.lang b.cur { opacity: 1; color: var(--accent); }
+.pill.lang span { opacity: .4; }
+
+@media (max-width: 760px) {
+  .topbar { gap: 8px; }
+  #topinfo { gap: 5px; flex-wrap: nowrap; }
+  #topinfo .pill { padding: 5px 10px; font-size: .8rem; white-space: nowrap; }
+  #topinfo .pill.sound .lbl { display: none; }
+  #topinfo .pill.me .av { width: 20px; height: 20px; font-size: .7rem; }
+  .logo { font-size: 1.3rem; }
+}
