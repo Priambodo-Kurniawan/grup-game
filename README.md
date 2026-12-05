@@ -76,7 +76,7 @@ Browser ──POST /api/game──▶ Vercel Function ──▶ Supabase Postgre
 
 Di layar hasil akhir, setiap pemain bisa menekan **📸 Bikin kartu kenangan** untuk membuat gambar siap bagikan:
 
-1. **Pilih fakta**: maksimal 3 (Feed) atau 4 (Story). Fakta yang paling jarang ditebak benar dipilih otomatis.
+1. **Pilih fakta**: maksimal 3 (Feed) atau 4 (Story). Fakta yang paling jarang ditebak benar dipilih otomatis. Matikan **Tampilkan jawaban** untuk membuat kartu teka-teki ("Siapa hayo? 🤔") yang mengundang orang ikut menebak.
 2. **Foto grup**: ambil langsung dengan kamera atau unggah dari galeri. Foto bisa digeser langsung di pratinjau dan diperbesar.
 3. **Desain**: Pesta, Ceria (polaroid), atau Neon; ukuran Feed 4:5 (1080×1350) atau Story 9:16 (1080×1920); juara bisa ditampilkan.
 

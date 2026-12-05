@@ -382,3 +382,8 @@ body.sc-lock { overflow: hidden; }
   .sc-facts { max-height: none; }
   .sc-actions { padding: 10px 14px calc(6px + env(safe-area-inset-bottom)); }
 }
+
+.sc-answers { align-items: flex-start; margin-top: 12px; padding: 10px 12px; background: #fff7d6; border-radius: 12px; }
+.sc-answers input { margin-top: 2px; }
+.sc-answers span { display: flex; flex-direction: column; gap: 2px; }
+.sc-answers small { font-weight: 500; color: var(--muted, #6b6880); }

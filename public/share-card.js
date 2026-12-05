@@ -209,8 +209,8 @@
     if (th.polaroid) {
       c.fillStyle = "#46178f";
       c.font = `700 32px ${FONT}`;
-      c.textAlign = "center";
-      c.fillText(st.caption, x + w / 2, y + h + fb - 22);
+      c.textAlign = "right"; // di kanan supaya tidak tertutup badge juara di kiri
+      c.fillText(st.caption, x + w - 16, y + h + fb - 22);
       c.textAlign = "left";
     }
     c.restore();
@@ -251,7 +251,7 @@
     });
   }
 
-  function drawCards(c, th, items, area) {
+  function drawCards(c, th, items, area, hide) {
     let scale = 1;
     let L = layoutCards(c, items, area.w, scale);
     const gap = 22;
@@ -295,10 +295,11 @@
         c.fillText(line, tx, ty);
         ty += l.qSize * 1.28;
       }
-      c.fillStyle = th.cardInk;
+      c.fillStyle = hide ? SHAPE_COLORS[i % 4] : th.cardInk;
       c.font = `900 ${l.aSize}px ${FONT}`;
-      let answer = `→ ${l.it.answer}`;
-      if (l.it.type === "assumption" && l.it.confirmation != null) answer += l.it.confirmation ? `  ✅ ${t("trueWord")}` : `  ❌ ${t("falseWord")}`;
+      // Jawaban disembunyikan: jadi teka-teki untuk yang melihat kartu.
+      let answer = hide ? `→ ${t("scHidden")}` : `→ ${l.it.answer}`;
+      if (!hide && l.it.type === "assumption" && l.it.confirmation != null) answer += l.it.confirmation ? `  ✅ ${t("trueWord")}` : `  ❌ ${t("falseWord")}`;
       c.fillText(wrap(c, answer, l.textW, 1)[0], tx, ty + l.aSize * 0.35);
       y += l.h + gap;
     });
@@ -323,7 +324,7 @@
     c.font = `700 ${story ? 38 : 32}px ${FONT}`;
     c.fillStyle = th.sub;
     c.textAlign = "center";
-    c.fillText(t("scTagline"), W / 2, y + (story ? 66 : 56));
+    c.fillText(t(st.showAnswers ? "scTagline" : "scTaglineQuiz"), W / 2, y + (story ? 66 : 56));
     c.textAlign = "left";
     y += story ? 120 : 100;
 
@@ -339,13 +340,13 @@
     const items = st.items.filter((it) => st.sel.has(it.key));
     const area = { x: pad, y: photo.y + photo.h + below + (st.champ && st.champName ? 58 : 40), w: W - pad * 2, h: 0 };
     area.h = h - footH - 24 - area.y;
-    if (items.length) drawCards(c, th, items, area);
+    if (items.length) drawCards(c, th, items, area, !st.showAnswers);
 
     // footer promosi, diukur dari tepi bawah gambar
     c.textAlign = "center";
     c.fillStyle = th.foot;
     c.font = `800 ${story ? 42 : 34}px ${FONT}`;
-    c.fillText(t("scCta"), W / 2, h - (story ? 170 : 116));
+    c.fillText(t(st.showAnswers ? "scCta" : "scCtaQuiz"), W / 2, h - (story ? 170 : 116));
     c.fillStyle = th.accent;
     c.font = `900 ${story ? 50 : 42}px ${FONT}`;
     c.fillText(location.host, W / 2, h - (story ? 104 : 64));
@@ -395,6 +396,7 @@
       theme: "party",
       fmt: "feed",
       champ: true,
+      showAnswers: true,
       champName: S.leaderboard?.[0]?.score > 0 ? S.leaderboard[0].name : "",
       caption: new Date().toLocaleDateString(I18N.locale(), { day: "numeric", month: "long", year: "numeric" }),
       placeholder: null,
@@ -415,7 +417,8 @@
               (it) => `<label class="sc-fact"><input type="checkbox" value="${it.key}" ${st.sel.has(it.key) ? "checked" : ""}/>
                 <span><b>→ ${esc(it.answer)}</b><small>${esc(it.question)}</small></span></label>`
             )
-            .join("") || `<p class="muted">${t("noAnswers")}</p>`}</div></section>
+            .join("") || `<p class="muted">${t("noAnswers")}</p>`}</div>
+            <label class="sc-check sc-answers"><input type="checkbox" id="scShowAns" checked/> <span>${t("scShowAnswers")}<small>${t("scShowAnswersHint")}</small></span></label></section>
           <section><h3>2. ${t("scPhoto")}</h3>
             <div class="sc-row">
               <label class="btn small">📷 ${t("scTakePhoto")}<input type="file" accept="image/*" capture="user" class="sc-file" hidden/></label>
@@ -529,6 +532,10 @@
           redraw();
         })
     );
+    $("#scShowAns").onchange = (e) => {
+      st.showAnswers = e.target.checked;
+      redraw();
+    };
     const champ = $("#scChamp");
     if (champ)
       champ.onchange = () => {
