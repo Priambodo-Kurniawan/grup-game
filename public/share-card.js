@@ -407,42 +407,55 @@
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", t("scTitle"));
+    const stepNames = [t("scStepFacts"), t("scStepPhoto"), t("scStepDesign"), t("scStepShare")];
     el.innerHTML = `<div class="sc-panel">
       <div class="sc-head"><h2>${t("scTitle")}</h2><button type="button" class="sc-x" aria-label="${t("close")}">✕</button></div>
       <div class="sc-body">
-        <div class="sc-preview"><canvas aria-label="${t("scPreview")}"></canvas><p class="sc-hint">${t("scDragHint")}</p></div>
-        <div class="sc-controls">
-          <section><h3>1. ${t("scPickFacts")} <small id="scCount"></small></h3><div class="sc-facts">${items
-            .map(
-              (it) => `<label class="sc-fact"><input type="checkbox" value="${it.key}" ${st.sel.has(it.key) ? "checked" : ""}/>
-                <span><b>→ ${esc(it.answer)}</b><small>${esc(it.question)}</small></span></label>`
-            )
-            .join("") || `<p class="muted">${t("noAnswers")}</p>`}</div>
-            <label class="sc-check sc-answers"><input type="checkbox" id="scShowAns" checked/> <span>${t("scShowAnswers")}<small>${t("scShowAnswersHint")}</small></span></label></section>
-          <section><h3>2. ${t("scPhoto")}</h3>
-            <div class="sc-row">
-              <label class="btn small">📷 ${t("scTakePhoto")}<input type="file" accept="image/*" capture="user" class="sc-file" hidden/></label>
-              <label class="btn small alt">🖼️ ${t("scUpload")}<input type="file" accept="image/*" class="sc-file" hidden/></label>
-              <button type="button" class="btn small ghost" id="scRemove" hidden>${t("scRemove")}</button>
-            </div>
-            <label class="sc-zoom" hidden>${t("scZoom")}<input type="range" min="1" max="3" step="0.01" value="1" id="scZoomIn"/></label>
-          </section>
-          <section><h3>3. ${t("scDesign")}</h3>
-            <div class="sc-themes">${Object.entries(THEMES)
-              .map(([k, th]) => `<button type="button" class="sc-theme ${k === st.theme ? "on" : ""}" data-theme="${k}" style="background:${th.swatch}"><span>${t("scTheme_" + k)}</span></button>`)
-              .join("")}</div>
-            <div class="sc-seg" role="group" aria-label="${t("scFormat")}">
-              <button type="button" data-fmt="feed" class="on">${t("scFeed")}</button><button type="button" data-fmt="story">${t("scStory")}</button>
-            </div>
-            ${st.champName ? `<label class="sc-check"><input type="checkbox" id="scChamp" checked/> ${t("scShowChamp")}</label>` : ""}
-          </section>
+        <div class="sc-preview"><canvas aria-label="${t("scPreview")}"></canvas><p class="sc-hint" hidden>${t("scDragHint")}</p></div>
+        <div class="sc-wizard">
+          <ol class="sc-steps">${stepNames
+            .map((n, i) => `<li><button type="button" data-go="${i}"><b>${i + 1}</b><span>${n}</span></button></li>`)
+            .join("")}</ol>
+          <div class="sc-stepwrap">
+            <section class="sc-step"><h3>${t("scPickFacts")} <small id="scCount"></small></h3><div class="sc-facts">${items
+              .map(
+                (it) => `<label class="sc-fact"><input type="checkbox" value="${it.key}" ${st.sel.has(it.key) ? "checked" : ""}/>
+                  <span><b>→ ${esc(it.answer)}</b><small>${esc(it.question)}</small></span></label>`
+              )
+              .join("") || `<p class="muted">${t("noAnswers")}</p>`}</div>
+              <label class="sc-check sc-answers"><input type="checkbox" id="scShowAns" checked/> <span>${t("scShowAnswers")}<small>${t("scShowAnswersHint")}</small></span></label></section>
+            <section class="sc-step" hidden><h3>${t("scPhoto")}</h3>
+              <p class="sc-desc">${t("scPhotoDesc")}</p>
+              <div class="sc-row">
+                <label class="btn small">📷 ${t("scTakePhoto")}<input type="file" accept="image/*" capture="user" class="sc-file" hidden/></label>
+                <label class="btn small alt">🖼️ ${t("scUpload")}<input type="file" accept="image/*" class="sc-file" hidden/></label>
+                <button type="button" class="btn small ghost" id="scRemove" hidden>${t("scRemove")}</button>
+              </div>
+              <label class="sc-zoom" hidden>${t("scZoom")}<input type="range" min="1" max="3" step="0.01" value="1" id="scZoomIn"/></label>
+            </section>
+            <section class="sc-step" hidden><h3>${t("scDesign")}</h3>
+              <div class="sc-themes">${Object.entries(THEMES)
+                .map(([k, th]) => `<button type="button" class="sc-theme ${k === st.theme ? "on" : ""}" data-theme="${k}" style="background:${th.swatch}"><span>${t("scTheme_" + k)}</span></button>`)
+                .join("")}</div>
+              <h3>${t("scFormat")}</h3>
+              <div class="sc-seg" role="group" aria-label="${t("scFormat")}">
+                <button type="button" data-fmt="feed" class="on">${t("scFeed")}</button><button type="button" data-fmt="story">${t("scStory")}</button>
+              </div>
+              ${st.champName ? `<label class="sc-check"><input type="checkbox" id="scChamp" checked/> ${t("scShowChamp")}</label>` : ""}
+            </section>
+            <section class="sc-step sc-final" hidden><h3>${t("scReady")}</h3>
+              <p class="sc-desc">${t("scReadyDesc")}</p>
+              <button type="button" class="btn big" id="scSave">⬇ ${t("scSave")}</button>
+              <button type="button" class="btn big alt" id="scShare" hidden>↗ ${t("scShare")}</button>
+              <p class="sc-note">${t("scPrivacy")}</p>
+            </section>
+          </div>
+          <div class="sc-nav">
+            <button type="button" class="btn ghost" id="scBack">← ${t("scBack")}</button>
+            <button type="button" class="btn" id="scNext">${t("scNext")} →</button>
+          </div>
         </div>
       </div>
-      <div class="sc-actions">
-        <button type="button" class="btn big" id="scSave">⬇ ${t("scSave")}</button>
-        <button type="button" class="btn big alt" id="scShare" hidden>↗ ${t("scShare")}</button>
-      </div>
-      <p class="sc-note">${t("scPrivacy")}</p>
     </div>`;
     document.body.append(el);
     document.body.classList.add("sc-lock");
@@ -496,6 +509,7 @@
             $("#scZoomIn").value = 1;
             $(".sc-zoom").hidden = false;
             $("#scRemove").hidden = false;
+            $(".sc-hint").hidden = false;
             redraw();
           };
           img.onerror = () => alert(t("scBadImage"));
@@ -506,6 +520,7 @@
       st.img = null;
       $(".sc-zoom").hidden = true;
       $("#scRemove").hidden = true;
+      $(".sc-hint").hidden = true;
       redraw();
     };
     $("#scZoomIn").oninput = (e) => {
@@ -586,6 +601,28 @@
         } catch {}
       };
     }
+
+    // ---- wizard ----
+    const steps = [...el.querySelectorAll(".sc-step")];
+    let step = 0;
+    const go = (n) => {
+      step = Math.max(0, Math.min(steps.length - 1, n));
+      steps.forEach((sec, i) => (sec.hidden = i !== step));
+      el.querySelectorAll("[data-go]").forEach((b, i) => {
+        b.classList.toggle("on", i === step);
+        b.classList.toggle("done", i < step);
+        if (i === step) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+      });
+      $("#scBack").hidden = step === 0;
+      $("#scNext").hidden = step === steps.length - 1;
+      $(".sc-nav").classList.toggle("only-back", step === steps.length - 1);
+      $(".sc-stepwrap").scrollTop = 0;
+    };
+    el.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(Number(b.dataset.go))));
+    $("#scBack").onclick = () => go(step - 1);
+    $("#scNext").onclick = () => go(step + 1);
+    go(0);
 
     updateCount();
     try {
